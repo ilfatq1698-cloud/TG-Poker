@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Техасский Холдем — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #071310;
+      --panel: #10241e;
+      --panel-2: #17342b;
+      --felt: radial-gradient(circle at 50% 35%, #195c46 0%, #0e3b2c 72%, #09261c 100%);
+      --gold: #ffd43b;
+      --green: #38d9a9;
+      --red: #ff6b6b;
+      --blue: #4dabf7;
+      --text: #f3f7f5;
+      --muted: #9eb5ac;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 480px;
+      min-height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .user-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bankroll {
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 8px 10px;
+      font-size: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #ffd43b, #f59f00);
+      color: #131815;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #38d9a9, #20c997);
+      color: #091813;
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ff6b6b, #e03131);
+      color: #fff;
+    }
+
+    .btn-dark {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ОНЛАЙН-РЕЙТИНГ */
+    .leaderboard-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .leaderboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .leaderboard-status {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .leaderboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .leader-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .leader-row.me {
+      border-color: var(--gold);
+      background: rgba(255, 212, 59, 0.12);
+    }
+
+    .leader-left {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .leader-rank {
+      font-weight: 800;
+      color: var(--gold);
+      min-width: 24px;
+    }
+
+    .leader-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .leader-score {
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    /* ЛОББИ */
+    .lobby {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 2px 2px 0;
+    }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .table-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .table-info h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .table-meta {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .buyin-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+    }
+
+    /* СТОЛ */
+    .table-screen {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .bots-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .bot-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .bot-card.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(255, 212, 59, 0.35);
+    }
+
+    .bot-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bot-stack {
+      color: var(--gold);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .bot-status {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 2px;
+      min-height: 14px;
+    }
+
+    .felt {
+      background: var(--felt);
+      border: 3px solid #2b4c3e;
+      border-radius: 26px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .pot-badge {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 212, 59, 0.35);
+      color: var(--gold);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .stage-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .cards-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      min-height: 68px;
+      align-items: center;
+    }
+
+    .card {
+      width: 46px;
+      height: 66px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .card.red {
+      color: #d92638;
+    }
+
+    .card.back {
+      background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      color: transparent;
+    }
+
+    .player-area {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .hand-rank {
+      color: var(--green);
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 12px 8px;
+      font-size: 14px;
+    }
+
+    .raise-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 14px;
+      font-size: 13px;
+    }
+
+    .log-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 36px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="user-box">
+        <div class="user-name" id="userName">Игрок</div>
+        <div class="bankroll">Банк: $<span id="bankroll">2500</span></div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-sm btn-gold" id="topupBtn">+$1000</button>
+        <button class="btn-sm btn-dark" id="toggleRatingBtn">Топ</button>
+        <button class="btn-sm btn-dark hidden" id="lobbyBtn">Столы</button>
+      </div>
+    </div>
+
+    <!-- ОНЛАЙН-РЕЙТИНГ -->
+    <div class="leaderboard-box" id="leaderboardBox">
+      <div class="leaderboard-header">
+        <div class="section-title" style="margin:0;">Онлайн-рейтинг (Топ-10)</div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="leaderboard-status" id="ratingStatus">Синхронизация...</span>
+          <button class="btn-sm btn-dark" id="refreshRatingBtn">↻</button>
+        </div>
+      </div>
+      <div class="leaderboard-list" id="leaderboardList"></div>
+    </div>
+
+    <!-- ЭКРАН ВЫБОРА СТОЛОВ -->
+    <div class="lobby" id="lobbyScreen">
+      <div class="section-title">Выберите стол и лимит ставок</div>
+      <div class="tables-grid" id="tablesList"></div>
+
+      <div class="buyin-box hidden" id="buyinBox">
+        <div id="buyinTitle" style="font-weight:800; color:var(--gold);"></div>
+        <div style="font-size:13px; color:var(--muted);">
+          Вход за стол: <strong style="color:#fff;">$<span id="buyinValue">0</span></strong>
+        </div>
+        <input type="range" id="buyinSlider" min="100" max="500" step="10" />
+        <div style="display:flex; gap:8px;">
+          <button class="btn-green" style="flex:1; padding:12px;" id="sitBtn">Сесть за стол</button>
+          <button class="btn-dark" style="padding:12px 14px;" id="cancelBuyinBtn">Отмена</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ЭКРАН ИГРОВОГО СТОЛА -->
+    <div class="table-screen hidden" id="tableScreen">
+      <div class="bots-row" id="botsRow"></div>
+
+      <div class="felt">
+        <div class="stage-label" id="stageLabel">Префлоп</div>
+        <div class="pot-badge">Банк раздачи: $<span id="potAmount">0</span></div>
+        <div class="cards-row" id="boardCards"></div>
+      </div>
+
+      <div class="player-area">
+        <div class="player-header">
+          <span>Ваш стек: <strong style="color:var(--gold);">$<span id="playerStack">0</span></strong></span>
+          <span>Ваша ставка: <strong>$<span id="playerBet">0</span></strong></span>
+        </div>
+        <div class="cards-row" id="playerCards"></div>
+        <div class="hand-rank" id="handRank"></div>
+      </div>
+
+      <div class="controls">
+        <div class="raise-bar">
+          <span>Рейз: <strong>$<span id="raiseAmount">0</span></strong></span>
+          <input type="range" id="raiseSlider" min="0" max="100" step="5" />
+        </div>
+        <div class="action-row">
+          <button class="action-btn btn-red" id="foldBtn">Фолд</button>
+          <button class="action-btn btn-dark" id="callBtn">Колл</button>
+          <button class="action-btn btn-gold" id="raiseBtn">Рейз</button>
+        </div>
+        <button class="btn-green" style="padding:12px; font-size:14px;" id="nextHandBtn">Новая раздача</button>
+      </div>
+
+      <div class="log-box" id="logBox">Выберите стол или начните раздачу.</div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const LEADERBOARD_API_URL = "";
+
+    const TABLES = [
+      { id: "micro", name: "Новичок", minBuyin: 100, maxBuyin: 500, sb: 5, bb: 10 },
+      { id: "classic", name: "Классика", minBuyin: 500, maxBuyin: 2500, sb: 25, bb: 50 },
+      { id: "high", name: "Хайроллер", minBuyin: 1000, maxBuyin: 10000, sb: 50, bb: 100 },
+      { id: "vip", name: "VIP Арена", minBuyin: 10000, maxBuyin: 50000, sb: 250, bb: 500 }
+    ];
+
+    const SUITS = ["♠", "♥", "♦", "♣"];
+    const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+    const RANK_LABELS = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+
+    const STORAGE_BANK = "tg_poker_bankroll_v1";
+    const STORAGE_PLAYER_ID = "tg_poker_player_id_v1";
+    const STORAGE_ONLINE_CACHE = "tg_poker_online_leaders_v1";
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    const playerId = tgUser?.id
+      ? String(tgUser.id)
+      : (localStorage.getItem(STORAGE_PLAYER_ID) || (() => {
+          const generated = "guest_" + Math.random().toString(36).slice(2, 9);
+          localStorage.setItem(STORAGE_PLAYER_ID, generated);
+          return generated;
+        })());
+
+    const playerDisplayName = tgUser
+      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
+      : "Игрок";
+
+    document.getElementById("userName").textContent = playerDisplayName;
+
+    let bankroll = Number(localStorage.getItem(STORAGE_BANK) || 2500);
+
+    let selectedTable = null;
+    let currentTable = null;
+    let deck = [];
+    let board = [];
+    let pot = 0;
+    let currentBet = 0;
+    let stage = "idle";
+    let seats = [];
+    let turnIndex = 0;
+    let handInProgress = false;
+
+    const lobbyScreen = document.getElementById("lobbyScreen");
+    const tableScreen = document.getElementById("tableScreen");
+    const tablesList = document.getElementById("tablesList");
+    const buyinBox = document.getElementById("buyinBox");
+    const buyinTitle = document.getElementById("buyinTitle");
+    const buyinSlider = document.getElementById("buyinSlider");
+    const buyinValue = document.getElementById("buyinValue");
+    const lobbyBtn = document.getElementById("lobbyBtn");
+    const logBox = document.getElementById("logBox");
+    const leaderboardBox = document.getElementById("leaderboardBox");
+    const leaderboardList = document.getElementById("leaderboardList");
+    const ratingStatus = document.getElementById("ratingStatus");
+
+    function getTotalPlayerChips() {
+      const tableStack = currentTable && seats[0] ? seats[0].stack : 0;
+      return Math.max(0, Math.floor(bankroll + tableStack));
+    }
+
+    function saveBankroll(syncOnline = true) {
+      bankroll = Math.max(0, Math.floor(bankroll));
+      localStorage.setItem(STORAGE_BANK, String(bankroll));
+      document.getElementById("bankroll").textContent = bankroll;
+      if (syncOnline) {
+        syncLeaderboard();
+      }
+    }
+
+    function mergeAndSortLeaders(entries) {
+      const map = new Map();
+      for (const item of entries) {
+        if (!item || !item.id) continue;
+        const prev = map.get(item.id);
+        const score = Math.max(0, Math.floor(Number(item.score) || 0));
+        if (!prev || score > prev.score) {
+          map.set(item.id, {
+            id: String(item.id),
+            name: String(item.name || "Игрок").slice(0, 32),
+            score
+          });
+        }
+      }
+      return Array.from(map.values())
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 10);
+    }
+
+    function renderLeaderboard(list, statusText) {
+      ratingStatus.textContent = statusText;
+      leaderboardList.innerHTML = "";
+      list.forEach((entry, idx) => {
+        const row = document.createElement("div");
+        row.className = `leader-row ${entry.id === playerId ? "me" : ""}`;
+        row.innerHTML = `
+          <div class="leader-left">
+            <span class="leader-rank">#${idx + 1}</span>
+            <span class="leader-name">${escapeHtml(entry.name)}</span>
+          </div>
+          <span class="leader-score">$${entry.score}</span>
+        `;
+        leaderboardList.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function syncLeaderboard() {
+      const currentScore = getTotalPlayerChips();
+      const cached = JSON.parse(localStorage.getItem(STORAGE_ONLINE_CACHE) || "[]");
+      const baseList = cached.length
+        ? cached
+        : [
+            { id: "bot_1", name: "PokerPro_RU", score: 12500 },
+            { id: "bot_2", name: "RiverKing", score: 8400 },
+            { id: "bot_3", name: "AllInQueen", score: 5200 },
+            { id: "bot_4", name: "LuckyAce", score: 3100 }
+          ];
+
+      let merged = mergeAndSortLeaders([
+        ...baseList,
+        { id: playerId, name: playerDisplayName, score: currentScore }
+      ]);
+      localStorage.setItem(STORAGE_ONLINE_CACHE, JSON.stringify(merged));
+      renderLeaderboard(merged, LEADERBOARD_API_URL ? "Обновление..." : "Онлайн-кэш");
+
+      if (!LEADERBOARD_API_URL) return;
+
+      try {
+        await fetch(LEADERBOARD_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: playerId,
+            name: playerDisplayName,
+            score: currentScore
+          })
+        });
+
+        const res = await fetch(LEADERBOARD_API_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const remoteData = await res.json();
+        if (Array.isArray(remoteData)) {
+          merged = mergeAndSortLeaders([
+            ...remoteData,
+            { id: playerId, name: playerDisplayName, score: currentScore }
+          ]);
+          localStorage.setItem(STORAGE_ONLINE_CACHE, JSON.stringify(merged));
+          renderLeaderboard(merged, "Онлайн");
+        }
+      } catch (_) {
+        renderLeaderboard(merged, "Офлайн-режим");
+      }
+    }
+
+    function haptic(type = "light") {
+      try {
+        tg?.HapticFeedback?.impactOccurred(type);
+      } catch (_) {}
+    }
+
+    function setLog(text) {
+      logBox.textContent = text;
+    }
+
+    function renderLobby() {
+      tablesList.innerHTML = "";
+      TABLES.forEach((t) => {
+        const card = document.createElement("div");
+        card.className = "table-card";
+        card.innerHTML = `
+          <div class="table-info">
+            <h3>${t.name} ($${t.minBuyin}–$${t.maxBuyin})</h3>
+            <div class="table-meta">Блайнды: $${t.sb} / $${t.bb} • 4 игрока (Вы + 3 бота)</div>
+          </div>
+          <button class="btn-gold" style="padding:10px 14px;" data-id="${t.id}">Выбрать</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => openBuyin(t));
+        tablesList.appendChild(card);
+      });
+    }
+
+    function openBuyin(t) {
+      if (bankroll < t.minBuyin) {
+        setLog(`Недостаточно средств для стола «${t.name}». Нажмите +$1000.`);
+        return;
+      }
+      selectedTable = t;
+      const maxAllowed = Math.min(t.maxBuyin, Math.floor(bankroll));
+      buyinTitle.textContent = `Стол «${t.name}» ($${t.minBuyin} – $${t.maxBuyin})`;
+      buyinSlider.min = t.minBuyin;
+      buyinSlider.max = maxAllowed;
+      buyinSlider.step = Math.max(5, Math.floor(t.sb));
+      buyinSlider.value = Math.min(maxAllowed, Math.max(t.minBuyin, Math.floor((t.minBuyin + maxAllowed) / 2)));
+      buyinValue.textContent = buyinSlider.value;
+      buyinBox.classList.remove("hidden");
+    }
+
+    buyinSlider.addEventListener("input", () => {
+      buyinValue.textContent = buyinSlider.value;
+    });
+
+    document.getElementById("cancelBuyinBtn").addEventListener("click", () => {
+      buyinBox.classList.add("hidden");
+      selectedTable = null;
+    });
+
+    document.getElementById("sitBtn").addEventListener("click", () => {
+      if (!selectedTable) return;
+      const buyin = Number(buyinSlider.value);
+      bankroll -= buyin;
+      saveBankroll(false);
+      currentTable = selectedTable;
+      buyinBox.classList.add("hidden");
+
+      seats = [
+        { name: "Вы", isHuman: true, stack: buyin, bet: 0, folded: false, cards: [], style: "human" },
+        { name: "Лев", isHuman: false, stack: buyin, bet: 0, folded: false, cards: [], style: "cautious" },
+        { name: "Макс", isHuman: false, stack: buyin, bet: 0, folded: false, cards: [], style: "balanced" },
+        { name: "Рей", isHuman: false, stack: buyin, bet: 0, folded: false, cards: [], style: "aggressive" }
+      ];
+
+      lobbyScreen.classList.add("hidden");
+      tableScreen.classList.remove("hidden");
+      lobbyBtn.classList.remove("hidden");
+      startHand();
+    });
+
+    lobbyBtn.addEventListener("click", () => {
+      const me = seats.find((s) => s.isHuman);
+      if (me && me.stack > 0) {
+        bankroll += me.stack;
+      }
+      saveBankroll(true);
+      handInProgress = false;
+      currentTable = null;
+      tableScreen.classList.add("hidden");
+      lobbyBtn.classList.add("hidden");
+      lobbyScreen.classList.remove("hidden");
+      renderLobby();
+    });
+
+    document.getElementById("topupBtn").addEventListener("click", () => {
+      bankroll += 1000;
+      saveBankroll(true);
+      haptic("medium");
+      if (selectedTable) openBuyin(selectedTable);
+    });
+
+    document.getElementById("toggleRatingBtn").addEventListener("click", () => {
+      leaderboardBox.classList.toggle("hidden");
+      if (!leaderboardBox.classList.contains("hidden")) {
+        syncLeaderboard();
+      }
+    });
+
+    document.getElementById("refreshRatingBtn").addEventListener("click", () => {
+      syncLeaderboard();
+    });
+
+    function createDeck() {
+      const d = [];
+      for (const s of SUITS) {
+        for (const r of RANKS) {
+          d.push({ suit: s, rank: r });
+        }
+      }
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    function formatCard(c) {
+      const label = RANK_LABELS[c.rank] || String(c.rank);
+      return { label, suit: c.suit, isRed: c.suit === "♥" || c.suit === "♦" };
+    }
+
+    function renderCardEl(card, hidden = false) {
+      const el = document.createElement("div");
+      if (hidden) {
+        el.className = "card back";
+        return el;
+      }
+      const f = formatCard(card);
+      el.className = `card ${f.isRed ? "red" : ""}`;
+      el.innerHTML = `<span>${f.label}${f.suit}</span><span style="align-self:flex-end;">${f.label}</span>`;
+      return el;
+    }
+
+    function evaluate5(cards) {
+      const ranks = cards.map((c) => c.rank).sort((a, b) => b - a);
+      const suits = cards.map((c) => c.suit);
+      const isFlush = suits.every((s) => s === suits[0]);
+
+      let isStraight = false;
+      let straightHigh = 0;
+      const unique = [...new Set(ranks)].sort((a, b) => b - a);
+      if (unique.length === 5) {
+        if (unique[0] - unique[4] === 4) {
+          isStraight = true;
+          straightHigh = unique[0];
+        } else if (unique[0] === 14 && unique[1] === 5 && unique[2] === 4 && unique[3] === 3 && unique[4] === 2) {
+          isStraight = true;
+          straightHigh = 5;
+        }
+      }
+
+      const counts = {};
+      for (const r of ranks) counts[r] = (counts[r] || 0) + 1;
+      const groups = Object.entries(counts)
+        .map(([r, cnt]) => ({ rank: Number(r), cnt }))
+        .sort((a, b) => b.cnt - a.cnt || b.rank - a.rank);
+
+      if (isStraight && isFlush) return { score: 8, tie: [straightHigh], name: "Стрит-флеш" };
+      if (groups[0].cnt === 4) return { score: 7, tie: [groups[0].rank, groups[1].rank], name: "Каре" };
+      if (groups[0].cnt === 3 && groups[1].cnt === 2) return { score: 6, tie: [groups[0].rank, groups[1].rank], name: "Фулл-хаус" };
+      if (isFlush) return { score: 5, tie: ranks, name: "Флеш" };
+      if (isStraight) return { score: 4, tie: [straightHigh], name: "Стрит" };
+      if (groups[0].cnt === 3) return { score: 3, tie: [groups[0].rank, ...ranks.filter((r) => r !== groups[0].rank)], name: "Тройка" };
+      if (groups[0].cnt === 2 && groups[1].cnt === 2) {
+        const pairHigh = Math.max(groups[0].rank, groups[1].rank);
+        const pairLow = Math.min(groups[0].rank, groups[1].rank);
+        const kicker = ranks.find((r) => r !== pairHigh && r !== pairLow);
+        return { score: 2, tie: [pairHigh, pairLow, kicker], name: "Две пары" };
+      }
+      if (groups[0].cnt === 2) {
+        return { score: 1, tie: [groups[0].rank, ...ranks.filter((r) => r !== groups[0].rank)], name: "Пара" };
+      }
+      return { score: 0, tie: ranks, name: "Старшая карта" };
+    }
+
+    function bestHand(sevenCards) {
+      if (sevenCards.length < 5) return { score: -1, tie: [], name: "" };
+      let best = null;
+      const n = sevenCards.length;
+      for (let a = 0; a < n - 4; a++) {
+        for (let b = a + 1; b < n - 3; b++) {
+          for (let c = b + 1; c < n - 2; c++) {
+            for (let d = c + 1; d < n - 1; d++) {
+              for (let e = d + 1; e < n; e++) {
+                const res = evaluate5([sevenCards[a], sevenCards[b], sevenCards[c], sevenCards[d], sevenCards[e]]);
+                if (!best || compareEval(res, best) > 0) best = res;
+              }
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    function compareEval(a, b) {
+      if (a.score !== b.score) return a.score - b.score;
+      const len = Math.max(a.tie.length, b.tie.length);
+      for (let i = 0; i < len; i++) {
+        const av = a.tie[i] || 0;
+        const bv = b.tie[i] || 0;
+        if (av !== bv) return av - bv;
+      }
+      return 0;
+    }
+
+    function placeBet(seat, amount) {
+      const actual = Math.min(seat.stack, Math.max(0, amount));
+      seat.stack -= actual;
+      seat.bet += actual;
+      pot += actual;
+      if (seat.bet > currentBet) currentBet = seat.bet;
+      return actual;
+    }
+
+    function startHand() {
+      seats.forEach((s) => {
+        if (s.stack <= 0) s.stack = currentTable.minBuyin;
+        s.bet = 0;
+        s.folded = false;
+        s.cards = [];
+        s.lastAction = "";
+      });
+
+      deck = createDeck();
+      board = [];
+      pot = 0;
+      currentBet = 0;
+      stage = "preflop";
+      handInProgress = true;
+
+      for (let i = 0; i < 2; i++) {
+        for (const s of seats) s.cards.push(deck.pop());
+      }
+
+      placeBet(seats[1], currentTable.sb);
+      placeBet(seats[2], currentTable.bb);
+      currentBet = currentTable.bb;
+
+      turnIndex = 3 % seats.length;
+      setLog(`Раздача началась. Блайнды $${currentTable.sb}/$${currentTable.bb}.`);
+      haptic("light");
+      updateUI();
+      processTurn();
+    }
+
+    function activePlayers() {
+      return seats.filter((s) => !s.folded);
+    }
+
+    function advanceStage() {
+      const alive = activePlayers();
+      if (alive.length === 1) {
+        finishHand(alive[0]);
+        return;
+      }
+
+      seats.forEach((s) => (s.bet = 0));
+      currentBet = 0;
+
+      if (stage === "preflop") {
+        stage = "flop";
+        board.push(deck.pop(), deck.pop(), deck.pop());
+      } else if (stage === "flop") {
+        stage = "turn";
+        board.push(deck.pop());
+      } else if (stage === "turn") {
+        stage = "river";
+        board.push(deck.pop());
+      } else {
+        showdown();
+        return;
+      }
+
+      turnIndex = seats.findIndex((s) => !s.folded);
+      updateUI();
+      processTurn();
+    }
+
+    function showdown() {
+      stage = "showdown";
+      handInProgress = false;
+      const alive = activePlayers();
+      let bestSeat = alive[0];
+      let bestEval = bestHand([...bestSeat.cards, ...board]);
+
+      for (let i = 1; i < alive.length; i++) {
+        const ev = bestHand([...alive[i].cards, ...board]);
+        if (compareEval(ev, bestEval) > 0) {
+          bestEval = ev;
+          bestSeat = alive[i];
+        }
+      }
+
+      bestSeat.stack += pot;
+      setLog(`${bestSeat.name} выигрывает $${pot} (${bestEval.name})!`);
+      haptic("heavy");
+      syncLeaderboard();
+      updateUI();
+    }
+
+    function finishHand(winner) {
+      stage = "showdown";
+      handInProgress = false;
+      winner.stack += pot;
+      setLog(`${winner.name} забирает банк $${pot}!`);
+      syncLeaderboard();
+      updateUI();
+    }
+
+    function nextTurn() {
+      const alive = activePlayers();
+      if (alive.length === 1) {
+        finishHand(alive[0]);
+        return;
+      }
+
+      for (let step = 1; step <= seats.length; step++) {
+        const idx = (turnIndex + step) % seats.length;
+        const s = seats[idx];
+        if (!s.folded && s.stack > 0) {
+          turnIndex = idx;
+          updateUI();
+          processTurn();
+          return;
+        }
+      }
+      advanceStage();
+    }
+
+    function applyAction(seat, action, raiseTo = 0) {
+      if (action === "fold") {
+        seat.folded = true;
+        seat.lastAction = "Фолд";
+        setLog(`${seat.name} сбрасывает карты.`);
+      } else if (action === "call") {
+        const need = Math.max(0, currentBet - seat.bet);
+        const paid = placeBet(seat, need);
+        seat.lastAction = paid === 0 ? "Чек" : `Колл $${paid}`;
+        setLog(`${seat.name}: ${seat.lastAction}.`);
+      } else if (action === "raise") {
+        const target = Math.max(currentBet + currentTable.bb, raiseTo);
+        const need = Math.max(0, target - seat.bet);
+        const paid = placeBet(seat, need);
+        seat.lastAction = `Рейз $${seat.bet}`;
+        setLog(`${seat.name} повышает ставку до $${seat.bet}.`);
+      }
+      haptic("light");
+      nextTurn();
+    }
+
+    function processTurn() {
+      if (!handInProgress) return;
+      const actor = seats[turnIndex];
+      if (!actor || actor.folded) return nextTurn();
+      if (actor.isHuman) {
+        updateUI();
+        return;
+      }
+
+      setTimeout(() => {
+        if (!handInProgress) return;
+        const toCall = Math.max(0, currentBet - actor.bet);
+        const r = Math.random();
+
+        if (toCall > actor.stack * 0.45 && actor.style === "cautious" && r < 0.7) {
+          applyAction(actor, "fold");
+        } else if (r > (actor.style === "aggressive" ? 0.55 : 0.8) && actor.stack > toCall + currentTable.bb) {
+          const raiseTarget = currentBet + currentTable.bb * (actor.style === "aggressive" ? 3 : 2);
+          applyAction(actor, "raise", raiseTarget);
+        } else {
+          applyAction(actor, "call");
+        }
+      }, 450);
+    }
+
+    function updateUI() {
+      if (!currentTable) return;
+      const stageNames = {
+        preflop: "Префлоп",
+        flop: "Флоп",
+        turn: "Тёрн",
+        river: "Ривер",
+        showdown: "Вскрытие",
+        idle: "Ожидание"
+      };
+      document.getElementById("stageLabel").textContent = `${currentTable.name} • ${stageNames[stage] || stage}`;
+      document.getElementById("potAmount").textContent = pot;
+
+      const botsRow = document.getElementById("botsRow");
+      botsRow.innerHTML = "";
+      seats.filter((s) => !s.isHuman).forEach((bot) => {
+        const idx = seats.indexOf(bot);
+        const card = document.createElement("div");
+        card.className = `bot-card ${handInProgress && turnIndex === idx ? "active" : ""}`;
+        const miniCards = document.createElement("div");
+        miniCards.style.display = "flex";
+        miniCards.style.justifyContent = "center";
+        miniCards.style.gap = "3px";
+        miniCards.style.marginTop = "4px";
+        bot.cards.forEach((c) => {
+          const el = renderCardEl(c, stage !== "showdown" || bot.folded);
+          el.style.width = "24px";
+          el.style.height = "34px";
+          el.style.fontSize = "10px";
+          el.style.padding = "2px";
+          miniCards.appendChild(el);
+        });
+        card.innerHTML = `
+          <div class="bot-name">${bot.name}</div>
+          <div class="bot-stack">$${bot.stack}</div>
+          <div class="bot-status">${bot.folded ? "Сбросил" : (bot.lastAction || "")}</div>
+        `;
+        card.appendChild(miniCards);
+        botsRow.appendChild(card);
+      });
+
+      const boardEl = document.getElementById("boardCards");
+      boardEl.innerHTML = "";
+      board.forEach((c) => boardEl.appendChild(renderCardEl(c, false)));
+
+      const me = seats[0];
+      document.getElementById("playerStack").textContent = me.stack;
+      document.getElementById("playerBet").textContent = me.bet;
+
+      const pCards = document.getElementById("playerCards");
+      pCards.innerHTML = "";
+      me.cards.forEach((c) => pCards.appendChild(renderCardEl(c, false)));
+
+      const rankEl = document.getElementById("handRank");
+      if (me.cards.length === 2 && board.length >= 3) {
+        const ev = bestHand([...me.cards, ...board]);
+        rankEl.textContent = ev.name ? `Ваша комбинация: ${ev.name}` : "";
+      } else {
+        rankEl.textContent = "";
+      }
+
+      const myTurn = handInProgress && turnIndex === seats.indexOf(me) && !me.folded;
+      const toCall = Math.max(0, currentBet - me.bet);
+      const callBtn = document.getElementById("callBtn");
+      const foldBtn = document.getElementById("foldBtn");
+      const raiseBtn = document.getElementById("raiseBtn");
+      const raiseSlider = document.getElementById("raiseSlider");
+      const raiseAmount = document.getElementById("raiseAmount");
+
+      foldBtn.disabled = !myTurn;
+      callBtn.disabled = !myTurn;
+      callBtn.textContent = toCall === 0 ? "Чек" : `Колл $${Math.min(me.stack, toCall)}`;
+
+      const minRaiseTo = currentBet + currentTable.bb;
+      const maxRaiseTo = me.bet + me.stack;
+      const canRaise = myTurn && maxRaiseTo > currentBet;
+
+      raiseBtn.disabled = !canRaise;
+      raiseSlider.disabled = !canRaise;
+
+      if (canRaise) {
+        raiseSlider.min = Math.min(minRaiseTo, maxRaiseTo);
+        raiseSlider.max = maxRaiseTo;
+        raiseSlider.step = Math.max(5, currentTable.sb);
+        if (Number(raiseSlider.value) < Number(raiseSlider.min)) {
+          raiseSlider.value = raiseSlider.min;
+        }
+        raiseAmount.textContent = raiseSlider.value;
+      } else {
+        raiseAmount.textContent = "0";
+      }
+
+      document.getElementById("nextHandBtn").disabled = handInProgress;
+    }
+
+    document.getElementById("raiseSlider").addEventListener("input", (e) => {
+      document.getElementById("raiseAmount").textContent = e.target.value;
+    });
+
+    document.getElementById("foldBtn").addEventListener("click", () => applyAction(seats[0], "fold"));
+    document.getElementById("callBtn").addEventListener("click", () => applyAction(seats[0], "call"));
+    document.getElementById("raiseBtn").addEventListener("click", () => {
+      applyAction(seats[0], "raise", Number(document.getElementById("raiseSlider").value));
+    });
+    document.getElementById("nextHandBtn").addEventListener("click", () => {
+      if (!handInProgress && currentTable) startHand();
+    });
+
+    saveBankroll(true);
+    renderLobby();
+  </script>
+</body>
+</html>
